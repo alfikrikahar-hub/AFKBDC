@@ -10,6 +10,7 @@ import {
   BellRing,
   Bike,
   CreditCard,
+  Droplets,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -37,6 +38,7 @@ import {
   type Payment,
   type StorageBay,
   type Subscription,
+  type WashRecord,
 } from './types/storage';
 import { classifySubscriptionAlert } from './lib/utils';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -47,6 +49,7 @@ import { MotorcyclesView } from './components/views/MotorcyclesView';
 import { StorageBaysView } from './components/views/StorageBaysView';
 import { SubscriptionsView } from './components/views/SubscriptionsView';
 import { PaymentsView } from './components/views/PaymentsView';
+import { WashRecordsView } from './components/views/WashRecordsView';
 import { RenewalAlertsView } from './components/views/RenewalAlertsView';
 import { ReportsView } from './components/views/ReportsView';
 import { SettingsView } from './components/views/SettingsView';
@@ -58,6 +61,7 @@ const NAV_ITEMS: { id: NavSection; label: string; icon: React.ComponentType<{ cl
   { id: 'storage', label: 'Storage Allocation', icon: ParkingSquare },
   { id: 'subscriptions', label: 'Subscription & Packages', icon: Package },
   { id: 'payments', label: 'Payment Records', icon: CreditCard },
+  { id: 'washes', label: 'Bike Wash Records', icon: Droplets },
   { id: 'alerts', label: 'Renewal Alerts', icon: BellRing },
   { id: 'reports', label: 'Reports', icon: BarChart3 },
   { id: 'settings', label: 'System Settings', icon: Settings },
@@ -70,6 +74,7 @@ const VIEW_TITLES: Record<NavSection, { title: string; subtitle: string }> = {
   storage: { title: 'Storage Allocation', subtitle: 'Pit bay availability, assignments, and check-in/out logs' },
   subscriptions: { title: 'Subscription & Packages', subtitle: 'Monthly, Quarterly, Half-Yearly, Yearly, and Staff 50% Off plans' },
   payments: { title: 'Payment Records', subtitle: 'Immutable transaction ledger and receipt verification' },
+  washes: { title: 'Bike Wash Records', subtitle: '2x free normal bike wash allowance per month of package taken' },
   alerts: { title: 'Renewal Alerts', subtitle: 'Expiring plans, expired storage, and overdue balances' },
   reports: { title: 'Reports', subtitle: 'Revenue analytics and Excel/PDF exports' },
   settings: { title: 'System Settings', subtitle: 'Garage details, alert windows, and administrator access' },
@@ -103,6 +108,7 @@ function Workspace() {
   const [storageBays, setStorageBays] = useState<StorageBay[]>([]);
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
+  const [washRecords, setWashRecords] = useState<WashRecord[]>([]);
   const [settings, setSettings] = useState<FacilitySettings>(DEFAULT_SETTINGS);
   const [admins, setAdmins] = useState<AdminUser[]>([]);
 
@@ -122,6 +128,7 @@ function Workspace() {
       setStorageBays(data.storageBays);
       setSubscriptions(data.subscriptions);
       setPayments(data.payments);
+      setWashRecords(data.washRecords);
       setSettings(data.settings);
       setAdmins(data.admins);
     } finally {
@@ -185,6 +192,7 @@ function Workspace() {
     setStorageBays([]);
     setSubscriptions([]);
     setPayments([]);
+    setWashRecords([]);
   };
 
   const handleSeed = async () => {
@@ -577,6 +585,16 @@ function Workspace() {
                   onRefresh={refreshData}
                   onToast={showToast}
                   openCreateSignal={payCreateSig}
+                />
+              )}
+              {activeNav === 'washes' && (
+                <WashRecordsView
+                  washRecords={washRecords}
+                  subscriptions={subscriptions}
+                  facilityName={settings.facilityName}
+                  uid={user.uid}
+                  onRefresh={refreshData}
+                  onToast={showToast}
                 />
               )}
               {activeNav === 'alerts' && (

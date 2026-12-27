@@ -27,6 +27,8 @@ import {
   type StorageBay,
   type Subscription,
   type SubscriptionStatus,
+  type WashRecord,
+  type WashType,
 } from '../types/storage';
 import {
   addDaysISO,
@@ -35,6 +37,7 @@ import {
   clampStr,
   derivePaymentStatus,
   formatPlateDisplay,
+  generateNextCustomerId,
   generateUniqueId,
   normalizePlate,
   todayISO,
@@ -54,13 +57,14 @@ export const DEFAULT_SETTINGS: FacilitySettings = {
 // --- Read Helpers ---
 export async function fetchAllData() {
   try {
-    const [custSnap, motoSnap, baySnap, subSnap, paySnap, settingsSnap, adminsSnap] =
+    const [custSnap, motoSnap, baySnap, subSnap, paySnap, washSnap, settingsSnap, adminsSnap] =
       await Promise.all([
         getDocs(query(collection(db, 'customers'), limit(300))),
         getDocs(query(collection(db, 'motorcycles'), limit(300))),
         getDocs(query(collection(db, 'storage_bays'), limit(200))),
         getDocs(query(collection(db, 'subscriptions'), limit(400))),
         getDocs(query(collection(db, 'payments'), limit(500))),
+        getDocs(query(collection(db, 'wash_records'), limit(500))),
         getDoc(doc(db, 'settings', 'facility')),
         getDocs(query(collection(db, 'admins'), limit(50))).catch(() => null),
       ]);
@@ -85,6 +89,10 @@ export async function fetchAllData() {
       .map((d) => d.data() as Payment)
       .sort((a, b) => b.paymentDate.localeCompare(a.paymentDate) || b.referenceNo.localeCompare(a.referenceNo));
 
+    const washRecords = washSnap.docs
+      .map((d) => d.data() as WashRecord)
+      .sort((a, b) => b.washDate.localeCompare(a.washDate) || b.washId.localeCompare(a.washId));
+
     const settings: FacilitySettings = settingsSnap.exists()
       ? (settingsSnap.data() as FacilitySettings)
       : DEFAULT_SETTINGS;
@@ -93,7 +101,7 @@ export async function fetchAllData() {
       ? adminsSnap.docs.map((d) => ({ uid: d.id, ...(d.data() as Omit<AdminUser, 'uid'>) }))
       : [];
 
-    return { customers, motorcycles, storageBays, subscriptions, payments, settings, admins };
+    return { customers, motorcycles, storageBays, subscriptions, payments, washRecords, settings, admins };
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'facility_workspace');
   }
@@ -113,11 +121,11 @@ export async function saveCustomer(
   data: Omit<Customer, 'createdBy' | 'createdAt' | 'updatedAt'>,
   isNew: boolean,
   uid: string,
-): Promise<void> {
-  const path = `customers/${data.customerId}`;
+): Promise<string> {
+  let targetId = clampStr(data.customerId, FIELD_LIMITS.customerId);
   try {
     const payload = {
-      customerId: clampStr(data.customerId, FIELD_LIMITS.customerId),
+      customerId: targetId,
       fullName: clampStr(data.fullName, FIELD_LIMITS.fullName),
       icPassport: clampStr(data.icPassport, FIELD_LIMITS.icPassport),
       contactNumber: clampStr(data.contactNumber, FIELD_LIMITS.contactNumber),
@@ -126,12 +134,34 @@ export async function saveCustomer(
       homeAddress: clampStr(data.homeAddress, FIELD_LIMITS.homeAddress),
     };
     if (isNew) {
-      await setDoc(doc(db, 'customers', payload.customerId), {
+      // Avoid overwriting an existing CUS-XXXX doc (which triggers update rules and fails on immutable createdAt/createdBy)
+      const firstSnap = await getDoc(doc(db, 'customers', targetId));
+      if (firstSnap.exists()) {
+        const allSnap = await getDocs(query(collection(db, 'customers'), limit(300)));
+        const existingCustomers = allSnap.docs.map((d) => ({
+          customerId: d.id,
+        })) as Customer[];
+        targetId = generateNextCustomerId(existingCustomers);
+
+        let attempts = 0;
+        while (attempts < 5) {
+          const checkSnap = await getDoc(doc(db, 'customers', targetId));
+          if (!checkSnap.exists()) break;
+          const m = /^CUS-(\d+)$/i.exec(targetId);
+          const nextNum = m ? parseInt(m[1], 10) + 1 : Date.now() % 10000;
+          targetId = `CUS-${String(nextNum).padStart(4, '0')}`;
+          attempts += 1;
+        }
+      }
+
+      await setDoc(doc(db, 'customers', targetId), {
         ...payload,
+        customerId: targetId,
         createdBy: uid,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
+      return targetId;
     } else {
       await updateDoc(doc(db, 'customers', payload.customerId), {
         fullName: payload.fullName,
@@ -142,9 +172,14 @@ export async function saveCustomer(
         homeAddress: payload.homeAddress,
         updatedAt: serverTimestamp(),
       });
+      return payload.customerId;
     }
   } catch (error) {
-    handleFirestoreError(error, isNew ? OperationType.CREATE : OperationType.UPDATE, path);
+    handleFirestoreError(
+      error,
+      isNew ? OperationType.CREATE : OperationType.UPDATE,
+      `customers/${targetId}`,
+    );
   }
 }
 
@@ -1014,6 +1049,68 @@ export async function loadPaymentReceipt(paymentId: string): Promise<{
     return d;
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, `payment_receipts/${paymentId}`);
+  }
+}
+
+// --- Free Normal Bike Wash Records ---
+export async function createWashRecord(params: {
+  subscription: Subscription;
+  washDate: string;
+  washType: WashType;
+  handledBy: string;
+  notes: string;
+  uid: string;
+}): Promise<string> {
+  const washId = generateUniqueId('WSH');
+  const sub = params.subscription;
+  try {
+    await setDoc(doc(db, 'wash_records', washId), {
+      washId,
+      subscriptionId: sub.subId,
+      customerId: sub.customerId,
+      customerName: sub.customerName,
+      plateKey: sub.plateKey,
+      registrationNumber: sub.registrationNumber,
+      packageLabel: sub.packageLabel,
+      washType: params.washType,
+      washDate: params.washDate,
+      handledBy: clampStr(params.handledBy, FIELD_LIMITS.handledBy),
+      notes: clampStr(params.notes, FIELD_LIMITS.notes),
+      createdBy: params.uid,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return washId;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `wash_records/${washId}`);
+  }
+}
+
+export async function updateWashRecord(params: {
+  washId: string;
+  washDate: string;
+  washType: WashType;
+  handledBy: string;
+  notes: string;
+}): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'wash_records', params.washId), {
+      washDate: params.washDate,
+      washType: params.washType,
+      handledBy: clampStr(params.handledBy, FIELD_LIMITS.handledBy),
+      notes: clampStr(params.notes, FIELD_LIMITS.notes),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `wash_records/${params.washId}`);
+  }
+}
+
+export async function deleteWashRecord(washId: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'wash_records', washId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `wash_records/${washId}`);
   }
 }
 

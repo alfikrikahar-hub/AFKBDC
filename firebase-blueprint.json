@@ -170,6 +170,28 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["facilityName", "location", "contactPhone", "contactEmail", "currency", "reminderDays", "urgentReminderDays", "defaultBaysCount", "updatedAt"]
+    },
+    "WashRecord": {
+      "title": "WashRecord",
+      "description": "Free normal bike wash redemption linked to a storage package subscription (2 free washes per month).",
+      "type": "object",
+      "properties": {
+        "washId": { "type": "string", "minLength": 3, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subscriptionId": { "type": "string", "minLength": 3, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerId": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "plateKey": { "type": "string", "minLength": 2, "maxLength": 30, "pattern": "^[A-Z0-9]+$" },
+        "registrationNumber": { "type": "string", "minLength": 2, "maxLength": 30 },
+        "packageLabel": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "washType": { "type": "string", "enum": ["Normal Wash"] },
+        "washDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "handledBy": { "type": "string", "maxLength": 100 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["washId", "subscriptionId", "customerId", "customerName", "plateKey", "registrationNumber", "packageLabel", "washType", "washDate", "handledBy", "notes", "createdBy", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -208,6 +230,10 @@
     "/settings/{settingId}": {
       "schema": { "$ref": "#/entities/FacilitySettings" },
       "description": "Facility settings document (facility)."
+    },
+    "/wash_records/{washId}": {
+      "schema": { "$ref": "#/entities/WashRecord" },
+      "description": "Complimentary normal bike wash redemption records linked to storage subscriptions."
     }
   }
 }

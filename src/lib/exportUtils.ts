@@ -1,7 +1,7 @@
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import type { Customer, Motorcycle, Payment, StorageBay, Subscription } from '../types/storage';
+import type { Customer, Motorcycle, Payment, StorageBay, Subscription, WashRecord } from '../types/storage';
 import { formatDateShort, formatRM, todayISO } from './utils';
 
 function triggerDownload(workbook: XLSX.WorkBook, filename: string) {
@@ -210,4 +210,47 @@ export function exportBaysExcel(bays: StorageBay[]) {
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Storage Bays');
   triggerDownload(wb, `AFKBrothers_StorageBays_${todayISO()}.xlsx`);
+}
+
+export function exportWashRecordsExcel(records: WashRecord[]) {
+  const rows = records.map((w) => ({
+    'Wash ID': w.washId,
+    'Wash Date': w.washDate,
+    'Customer Name': w.customerName,
+    'Motorcycle Plate': w.registrationNumber,
+    'Subscription ID': w.subscriptionId,
+    Package: w.packageLabel,
+    'Wash Type': w.washType,
+    'Handled By': w.handledBy || '-',
+    Notes: w.notes || '-',
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Bike Wash Records');
+  triggerDownload(wb, `AFKBrothers_BikeWashes_${todayISO()}.xlsx`);
+}
+
+export function exportWashRecordsPDF(records: WashRecord[], facilityName: string) {
+  const doc = createPdfDoc(
+    `${facilityName} — Free Bike Wash Records`,
+    `${records.length} complimentary normal wash redemption(s)`,
+  );
+  autoTable(doc, {
+    startY: 74,
+    head: [['Wash ID', 'Date', 'Customer', 'Plate', 'Package', 'Type', 'Handled By', 'Notes']],
+    body: records.map((w) => [
+      w.washId,
+      formatDateShort(w.washDate),
+      w.customerName,
+      w.registrationNumber,
+      w.packageLabel,
+      w.washType,
+      w.handledBy || '—',
+      w.notes || '—',
+    ]),
+    styles: { fontSize: 8.5, cellPadding: 5, textColor: [15, 23, 42] },
+    headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold' },
+    alternateRowStyles: { fillColor: [246, 247, 249] },
+  });
+  doc.save(`AFKBrothers_BikeWashes_${todayISO()}.pdf`);
 }

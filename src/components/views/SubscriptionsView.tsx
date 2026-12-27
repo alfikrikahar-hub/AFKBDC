@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Download,
+  Droplets,
   FileSpreadsheet,
   Pencil,
   Plus,
@@ -9,6 +10,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import {
+  getFreeWashAllowance,
   isStaffPackage,
   STORAGE_PACKAGES,
   type Motorcycle,
@@ -344,6 +346,10 @@ export function SubscriptionsView({
                   ~{formatRM(pkg.monthlyEquivalent)} / month
                 </div>
                 <p className="text-xs text-[#9CA3AF] leading-relaxed mt-3">{pkg.description}</p>
+                <div className="flex items-center gap-1.5 text-[11px] font-mono text-[#60A5FA] mt-2.5">
+                  <Droplets className="w-3 h-3 shrink-0" />
+                  <span>Includes {getFreeWashAllowance(pkg.durationMonths)}x free normal wash</span>
+                </div>
               </div>
               <button
                 type="button"
@@ -408,6 +414,10 @@ export function SubscriptionsView({
                 <p className="text-xs text-[#9CA3AF] leading-relaxed mt-3">
                   {activeStaffPkg.description}
                 </p>
+                <div className="flex items-center gap-1.5 text-[11px] font-mono text-[#60A5FA] mt-2.5">
+                  <Droplets className="w-3 h-3 shrink-0" />
+                  <span>Includes {getFreeWashAllowance(activeStaffPkg.durationMonths)}x free normal wash</span>
+                </div>
               </div>
               <button
                 type="button"

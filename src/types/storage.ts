@@ -7,6 +7,7 @@ export type NavSection =
   | 'storage'
   | 'subscriptions'
   | 'payments'
+  | 'washes'
   | 'alerts'
   | 'reports'
   | 'settings';
@@ -36,6 +37,14 @@ export type BayStatus = 'available' | 'occupied' | 'maintenance';
 export type MotorcycleStatus = 'stored' | 'checked_out';
 
 export type PhotoSlot = 'front' | 'rear' | 'side';
+
+export type WashType = 'Normal Wash';
+
+export const FREE_WASHES_PER_MONTH = 2;
+
+export function getFreeWashAllowance(durationMonths: number): number {
+  return Math.max(0, Math.round(durationMonths)) * FREE_WASHES_PER_MONTH;
+}
 
 export const COMPANY_NAME = 'AFK Brothers Garage & Coffee';
 
@@ -277,6 +286,23 @@ export interface FacilitySettings {
   updatedAt?: Timestamp;
 }
 
+export interface WashRecord {
+  washId: string;
+  subscriptionId: string;
+  customerId: string;
+  customerName: string;
+  plateKey: string;
+  registrationNumber: string;
+  packageLabel: string;
+  washType: WashType;
+  washDate: string;
+  handledBy: string;
+  notes: string;
+  createdBy: string;
+  createdAt?: Timestamp;
+  updatedAt?: Timestamp;
+}
+
 export interface FieldLimits {
   readonly customerId: number;
   readonly fullName: number;
@@ -291,6 +317,7 @@ export interface FieldLimits {
   readonly colour: number;
   readonly chassisNumber: number;
   readonly conditionNotes: number;
+  readonly handledBy: number;
   readonly notes: number;
   readonly maxDataUrlLength: number;
 }
@@ -309,6 +336,7 @@ export const FIELD_LIMITS: FieldLimits = {
   colour: 40,
   chassisNumber: 60,
   conditionNotes: 500,
+  handledBy: 100,
   notes: 300,
   maxDataUrlLength: 290000,
 };

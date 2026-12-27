@@ -273,6 +273,35 @@ export function clampStr(val: string, max: number): string {
   return val.trim().slice(0, max);
 }
 
+export function formatFriendlyError(err: unknown, fallback: string): string {
+  const raw = err instanceof Error ? err.message : String(err ?? '');
+  if (!raw) return fallback;
+  if (raw.trim().startsWith('{')) {
+    try {
+      const parsed = JSON.parse(raw) as {
+        error?: string;
+        operationType?: string;
+        path?: string | null;
+        authInfo?: { email?: string | null; userId?: string | null };
+      };
+      const inner = parsed.error || '';
+      if (
+        inner.toLowerCase().includes('missing or insufficient permissions') ||
+        inner.toLowerCase().includes('permission-denied')
+      ) {
+        const who = parsed.authInfo?.email || parsed.authInfo?.userId || 'your account';
+        const op = parsed.operationType ? `${parsed.operationType} ` : '';
+        const target = parsed.path ? ` (${parsed.path})` : '';
+        return `Permission denied while trying to ${op}record${target}. Please check that ${who} is authorized in System Settings, then refresh the page and try again.`;
+      }
+      return inner || fallback;
+    } catch {
+      return raw;
+    }
+  }
+  return raw;
+}
+
 export function buildRenewalReminderText(
   sub: Subscription,
   facilityName: string,

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Download, FileSpreadsheet, Plus, Search, Pencil, Trash2, Eye } from 'lucide-react';
 import type { Customer, Motorcycle, Subscription } from '../../types/storage';
 import { FIELD_LIMITS } from '../../types/storage';
-import { generateNextCustomerId, formatDateShort, formatRM } from '../../lib/utils';
+import { generateNextCustomerId, formatDateShort, formatFriendlyError, formatRM } from '../../lib/utils';
 import { exportCustomersExcel, exportCustomersPDF } from '../../lib/exportUtils';
 import { removeCustomer, saveCustomer } from '../../lib/storageService';
 import { Modal } from '../Modal';
@@ -107,12 +107,12 @@ export function CustomersView({
     setSaving(true);
     setFormError('');
     try {
-      await saveCustomer(form, !editingCustomer, uid);
+      const savedId = await saveCustomer(form, !editingCustomer, uid);
       await onRefresh();
       setModalOpen(false);
-      onToast(editingCustomer ? 'Rider profile updated.' : `Rider ${form.customerId} registered.`);
+      onToast(editingCustomer ? 'Rider profile updated.' : `Rider ${savedId} registered.`);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Unable to save customer.');
+      setFormError(formatFriendlyError(err, 'Unable to save customer.'));
     } finally {
       setSaving(false);
     }
@@ -293,7 +293,7 @@ export function CustomersView({
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           {formError && (
-            <div className="p-3 rounded-md bg-[#2C1618] border border-[#7F1D1D] text-xs text-[#FCA5A5]">
+            <div className="p-3 rounded-md bg-[#2C1618] border border-[#7F1D1D] text-xs text-[#FCA5A5] break-words whitespace-normal">
               {formError}
             </div>
           )}

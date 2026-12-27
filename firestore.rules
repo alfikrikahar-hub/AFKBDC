@@ -182,6 +182,25 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidWashRecord(data) {
+      return data.keys().hasAll(['washId', 'subscriptionId', 'customerId', 'customerName', 'plateKey', 'registrationNumber', 'packageLabel', 'washType', 'washDate', 'handledBy', 'notes', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['washId', 'subscriptionId', 'customerId', 'customerName', 'plateKey', 'registrationNumber', 'packageLabel', 'washType', 'washDate', 'handledBy', 'notes', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.washId is string && data.washId.size() >= 3 && data.washId.size() <= 40 && data.washId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.subscriptionId is string && data.subscriptionId.size() >= 3 && data.subscriptionId.size() <= 40 && data.subscriptionId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.customerId is string && data.customerId.size() >= 3 && data.customerId.size() <= 32 && data.customerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && isValidPlateKey(data.plateKey)
+        && data.registrationNumber is string && data.registrationNumber.size() >= 2 && data.registrationNumber.size() <= 30
+        && data.packageLabel is string && data.packageLabel.size() >= 1 && data.packageLabel.size() <= 40
+        && data.washType in ['Normal Wash']
+        && data.washDate is string && data.washDate.size() >= 8 && data.washDate.size() <= 20
+        && data.handledBy is string && data.handledBy.size() <= 100
+        && data.notes is string && data.notes.size() <= 300
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // --- Admin Registry ---
     match /admins/{uid} {
       allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
@@ -380,6 +399,34 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly(['facilityName', 'location', 'contactPhone', 'contactEmail', 'currency', 'reminderDays', 'urgentReminderDays', 'defaultBaysCount', 'updatedAt'])
         && isAdmin();
       allow delete: if false;
+    }
+
+    // --- Free Normal Bike Wash Records ---
+    match /wash_records/{washId} {
+      allow get: if isAdmin() && isValidId(washId);
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(washId)
+        && isValidWashRecord(incoming())
+        && incoming().washId == washId
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && existsAfter(/databases/$(database)/documents/subscriptions/$(incoming().subscriptionId));
+      allow update: if isSignedIn()
+        && isValidId(washId)
+        && isValidWashRecord(incoming())
+        && incoming().washId == existing().washId
+        && incoming().subscriptionId == existing().subscriptionId
+        && incoming().customerId == existing().customerId
+        && incoming().plateKey == existing().plateKey
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['washDate', 'washType', 'handledBy', 'notes', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isAdmin() && isValidId(washId);
     }
   }
 }
