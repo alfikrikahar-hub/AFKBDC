@@ -1,18 +1,31 @@
 import React, { useState } from 'react';
-import { ShieldCheck, KeyRound, LogOut, AlertCircle } from 'lucide-react';
+import { ShieldCheck, KeyRound, LogOut, AlertCircle, Copy, Check } from 'lucide-react';
 import { GENERATED_ASSETS } from '../types/storage';
 import { ImageWithFallback } from './ImageWithFallback';
 
 interface AuthGateProps {
   mode: 'signed_out' | 'unauthorized';
   userEmail?: string | null;
+  userUid?: string | null;
   onSignIn: () => Promise<void>;
   onSignOut: () => Promise<void>;
   authError?: string | null;
 }
 
-export function AuthGate({ mode, userEmail, onSignIn, onSignOut, authError }: AuthGateProps) {
+export function AuthGate({ mode, userEmail, userUid, onSignIn, onSignOut, authError }: AuthGateProps) {
   const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const handleCopyUid = async () => {
+    if (!userUid) return;
+    try {
+      await navigator.clipboard.writeText(userUid);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Ignore clipboard failures in restricted iframes
+    }
+  };
 
   const handleAction = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -122,9 +135,25 @@ export function AuthGate({ mode, userEmail, onSignIn, onSignOut, authError }: Au
               <p className="text-sm text-[#9CA3AF] leading-relaxed mb-4">
                 Your account <span className="font-mono text-[#F3F4F6]">{userEmail}</span> is signed in, but is not currently authorized as a garage administrator.
               </p>
-              <p className="text-xs text-[#9CA3AF] leading-relaxed mb-8">
+              <p className="text-xs text-[#9CA3AF] leading-relaxed mb-4">
                 Ask the owner to authorize your Google account UID in System Settings, or switch to an authorized account.
               </p>
+              {userUid && (
+                <div className="mb-6 p-3 rounded-md bg-[#111315] border border-[#2A3038] flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-[10px] text-[#6B7280] uppercase tracking-wider">Your Google Auth UID</div>
+                    <div className="text-xs font-mono text-[#E07A2B] truncate mt-0.5">{userUid}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleCopyUid}
+                    className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#D1D5DB] bg-[#1F242A] border border-[#353C45] rounded hover:bg-[#2A3038]"
+                  >
+                    {copied ? <Check className="w-3.5 h-3.5 text-[#4ADE80]" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copied ? 'Copied' : 'Copy'}
+                  </button>
+                </div>
+              )}
               <button
                 type="button"
                 disabled={busy}

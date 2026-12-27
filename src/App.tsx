@@ -270,6 +270,7 @@ function Workspace() {
       <AuthGate
         mode="unauthorized"
         userEmail={user.email}
+        userUid={user.uid}
         onSignIn={handleSignIn}
         onSignOut={handleSignOut}
       />
