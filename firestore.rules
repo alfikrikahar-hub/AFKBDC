@@ -1,0 +1,385 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 2 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidPlateKey(key) {
+      return key is string && key.size() >= 2 && key.size() <= 30 && key.matches('^[A-Z0-9]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwnerEmail() {
+      return isSignedIn() && request.auth.token.email == 'alfikri.kahar@gmail.com';
+    }
+
+    function isAdmin() {
+      return isOwnerEmail() || (
+        isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'name', 'role', 'addedBy', 'createdAt'])
+        && data.keys().hasOnly(['email', 'name', 'role', 'addedBy', 'createdAt'])
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 120
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.role in ['super_admin', 'admin', 'staff']
+        && data.addedBy is string && data.addedBy.size() >= 1 && data.addedBy.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCustomer(data) {
+      return data.keys().hasAll(['customerId', 'fullName', 'icPassport', 'contactNumber', 'email', 'emergencyContact', 'homeAddress', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['customerId', 'fullName', 'icPassport', 'contactNumber', 'email', 'emergencyContact', 'homeAddress', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.customerId is string && data.customerId.size() >= 3 && data.customerId.size() <= 32 && data.customerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.icPassport is string && data.icPassport.size() >= 1 && data.icPassport.size() <= 40
+        && data.contactNumber is string && data.contactNumber.size() >= 1 && data.contactNumber.size() <= 30
+        && data.email is string && data.email.size() <= 120
+        && data.emergencyContact is string && data.emergencyContact.size() >= 1 && data.emergencyContact.size() <= 120
+        && data.homeAddress is string && data.homeAddress.size() >= 1 && data.homeAddress.size() <= 300
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMotorcycle(data) {
+      return data.keys().hasAll(['plateKey', 'registrationNumber', 'customerId', 'customerName', 'brand', 'model', 'engineCc', 'colour', 'chassisNumber', 'conditionNotes', 'checkInAt', 'frontPhotoRef', 'rearPhotoRef', 'sidePhotoRef', 'status', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['plateKey', 'registrationNumber', 'customerId', 'customerName', 'brand', 'model', 'engineCc', 'colour', 'chassisNumber', 'conditionNotes', 'checkInAt', 'frontPhotoRef', 'rearPhotoRef', 'sidePhotoRef', 'status', 'createdBy', 'createdAt', 'updatedAt'])
+        && isValidPlateKey(data.plateKey)
+        && data.registrationNumber is string && data.registrationNumber.size() >= 2 && data.registrationNumber.size() <= 30
+        && data.customerId is string && data.customerId.size() >= 3 && data.customerId.size() <= 32 && data.customerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 60
+        && data.model is string && data.model.size() >= 1 && data.model.size() <= 80
+        && data.engineCc is number && data.engineCc >= 25 && data.engineCc <= 4000
+        && data.colour is string && data.colour.size() >= 1 && data.colour.size() <= 40
+        && data.chassisNumber is string && data.chassisNumber.size() >= 1 && data.chassisNumber.size() <= 60
+        && data.conditionNotes is string && data.conditionNotes.size() <= 500
+        && data.checkInAt is string && data.checkInAt.size() <= 40
+        && data.frontPhotoRef is string && data.frontPhotoRef.size() <= 300
+        && data.rearPhotoRef is string && data.rearPhotoRef.size() <= 300
+        && data.sidePhotoRef is string && data.sidePhotoRef.size() <= 300
+        && data.status in ['stored', 'checked_out']
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMotorcyclePhoto(data) {
+      return data.keys().hasAll(['plateKey', 'slot', 'dataUrl', 'updatedAt'])
+        && data.keys().hasOnly(['plateKey', 'slot', 'dataUrl', 'updatedAt'])
+        && isValidPlateKey(data.plateKey)
+        && data.slot in ['front', 'rear', 'side']
+        && data.dataUrl is string && data.dataUrl.size() >= 10 && data.dataUrl.size() <= 300000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStorageBay(data) {
+      return data.keys().hasAll(['bayCode', 'zone', 'status', 'plateKey', 'registrationNumber', 'customerId', 'customerName', 'checkInDate', 'checkOutDate', 'updatedAt'])
+        && data.keys().hasOnly(['bayCode', 'zone', 'status', 'plateKey', 'registrationNumber', 'customerId', 'customerName', 'checkInDate', 'checkOutDate', 'updatedAt'])
+        && data.bayCode is string && data.bayCode.size() >= 2 && data.bayCode.size() <= 20 && data.bayCode.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.zone is string && data.zone.size() >= 1 && data.zone.size() <= 60
+        && data.status in ['available', 'occupied', 'maintenance']
+        && data.plateKey is string && data.plateKey.size() <= 30
+        && data.registrationNumber is string && data.registrationNumber.size() <= 30
+        && data.customerId is string && data.customerId.size() <= 32
+        && data.customerName is string && data.customerName.size() <= 120
+        && data.checkInDate is string && data.checkInDate.size() <= 20
+        && data.checkOutDate is string && data.checkOutDate.size() <= 20
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSubscription(data) {
+      return data.keys().hasAll(['subId', 'customerId', 'customerName', 'plateKey', 'registrationNumber', 'bayCode', 'packageType', 'packageLabel', 'durationMonths', 'feeAmount', 'startDate', 'expiryDate', 'renewalDate', 'amountPaid', 'outstandingBalance', 'paymentStatus', 'status', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['subId', 'customerId', 'customerName', 'plateKey', 'registrationNumber', 'bayCode', 'packageType', 'packageLabel', 'durationMonths', 'feeAmount', 'startDate', 'expiryDate', 'renewalDate', 'amountPaid', 'outstandingBalance', 'paymentStatus', 'status', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.subId is string && data.subId.size() >= 3 && data.subId.size() <= 40 && data.subId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.customerId is string && data.customerId.size() >= 3 && data.customerId.size() <= 32 && data.customerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && isValidPlateKey(data.plateKey)
+        && data.registrationNumber is string && data.registrationNumber.size() >= 2 && data.registrationNumber.size() <= 30
+        && data.bayCode is string && data.bayCode.size() <= 20
+        && data.packageType in ['monthly', 'quarterly', 'half_yearly', 'yearly', 'staff_monthly', 'staff_quarterly', 'staff_half_yearly', 'staff_yearly']
+        && data.packageLabel is string && data.packageLabel.size() >= 1 && data.packageLabel.size() <= 40
+        && data.durationMonths is number && data.durationMonths >= 1 && data.durationMonths <= 12
+        && data.feeAmount is number && data.feeAmount >= 0 && data.feeAmount <= 100000
+        && data.startDate is string && data.startDate.size() >= 8 && data.startDate.size() <= 20
+        && data.expiryDate is string && data.expiryDate.size() >= 8 && data.expiryDate.size() <= 20
+        && data.renewalDate is string && data.renewalDate.size() >= 8 && data.renewalDate.size() <= 20
+        && data.amountPaid is number && data.amountPaid >= 0 && data.amountPaid <= 100000
+        && data.outstandingBalance is number && data.outstandingBalance >= 0 && data.outstandingBalance <= 100000
+        && data.paymentStatus in ['paid', 'partial', 'unpaid']
+        && data.status in ['active', 'expired', 'completed']
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPayment(data) {
+      return data.keys().hasAll(['paymentId', 'referenceNo', 'subscriptionId', 'customerId', 'customerName', 'plateKey', 'registrationNumber', 'packageLabel', 'totalDue', 'amountPaid', 'outstandingAfter', 'paymentDate', 'paymentMethod', 'hasReceipt', 'receiptFileName', 'notes', 'createdBy', 'createdAt'])
+        && data.keys().hasOnly(['paymentId', 'referenceNo', 'subscriptionId', 'customerId', 'customerName', 'plateKey', 'registrationNumber', 'packageLabel', 'totalDue', 'amountPaid', 'outstandingAfter', 'paymentDate', 'paymentMethod', 'hasReceipt', 'receiptFileName', 'notes', 'createdBy', 'createdAt'])
+        && data.paymentId is string && data.paymentId.size() >= 3 && data.paymentId.size() <= 40 && data.paymentId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.referenceNo is string && data.referenceNo.size() >= 3 && data.referenceNo.size() <= 40
+        && data.subscriptionId is string && data.subscriptionId.size() >= 3 && data.subscriptionId.size() <= 40 && data.subscriptionId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.customerId is string && data.customerId.size() >= 3 && data.customerId.size() <= 32 && data.customerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && isValidPlateKey(data.plateKey)
+        && data.registrationNumber is string && data.registrationNumber.size() >= 2 && data.registrationNumber.size() <= 30
+        && data.packageLabel is string && data.packageLabel.size() >= 1 && data.packageLabel.size() <= 40
+        && data.totalDue is number && data.totalDue >= 0 && data.totalDue <= 100000
+        && data.amountPaid is number && data.amountPaid > 0 && data.amountPaid <= 100000
+        && data.outstandingAfter is number && data.outstandingAfter >= 0 && data.outstandingAfter <= 100000
+        && data.paymentDate is string && data.paymentDate.size() >= 8 && data.paymentDate.size() <= 20
+        && data.paymentMethod in ['Cash', 'Bank Transfer', 'DuitNow']
+        && data.hasReceipt is bool
+        && data.receiptFileName is string && data.receiptFileName.size() <= 120
+        && data.notes is string && data.notes.size() <= 300
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPaymentReceipt(data) {
+      return data.keys().hasAll(['paymentId', 'fileName', 'mimeType', 'dataUrl', 'uploadedAt'])
+        && data.keys().hasOnly(['paymentId', 'fileName', 'mimeType', 'dataUrl', 'uploadedAt'])
+        && data.paymentId is string && data.paymentId.size() >= 3 && data.paymentId.size() <= 40 && data.paymentId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 120
+        && data.mimeType is string && data.mimeType.size() >= 3 && data.mimeType.size() <= 80
+        && data.dataUrl is string && data.dataUrl.size() >= 10 && data.dataUrl.size() <= 300000
+        && data.uploadedAt is timestamp;
+    }
+
+    function isValidFacilitySettings(data) {
+      return data.keys().hasAll(['facilityName', 'location', 'contactPhone', 'contactEmail', 'currency', 'reminderDays', 'urgentReminderDays', 'defaultBaysCount', 'updatedAt'])
+        && data.keys().hasOnly(['facilityName', 'location', 'contactPhone', 'contactEmail', 'currency', 'reminderDays', 'urgentReminderDays', 'defaultBaysCount', 'updatedAt'])
+        && data.facilityName is string && data.facilityName.size() >= 1 && data.facilityName.size() <= 100
+        && data.location is string && data.location.size() <= 200
+        && data.contactPhone is string && data.contactPhone.size() <= 40
+        && data.contactEmail is string && data.contactEmail.size() <= 120
+        && data.currency == 'RM'
+        && data.reminderDays is number && data.reminderDays >= 1 && data.reminderDays <= 90
+        && data.urgentReminderDays is number && data.urgentReminderDays >= 1 && data.urgentReminderDays <= 30
+        && data.defaultBaysCount is number && data.defaultBaysCount >= 1 && data.defaultBaysCount <= 200
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Admin Registry ---
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isOwnerEmail()
+        && isValidId(uid)
+        && isValidAdminUser(incoming())
+        && incoming().addedBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isOwnerEmail()
+        && isValidId(uid)
+        && isValidAdminUser(incoming())
+        && incoming().email == existing().email
+        && incoming().addedBy == existing().addedBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role']);
+      allow delete: if isOwnerEmail() && isValidId(uid) && uid != request.auth.uid;
+    }
+
+    // --- Customers (PII strictly restricted to Admins) ---
+    match /customers/{customerId} {
+      allow get: if isAdmin() && isValidId(customerId);
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(customerId)
+        && isValidCustomer(incoming())
+        && incoming().customerId == customerId
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn()
+        && isValidId(customerId)
+        && isValidCustomer(incoming())
+        && incoming().customerId == existing().customerId
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'icPassport', 'contactNumber', 'email', 'emergencyContact', 'homeAddress', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isAdmin() && isValidId(customerId);
+    }
+
+    // --- Motorcycles (Unique normalized plate as doc ID) ---
+    match /motorcycles/{plateKey} {
+      allow get: if isAdmin() && isValidPlateKey(plateKey);
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && isValidPlateKey(plateKey)
+        && isValidMotorcycle(incoming())
+        && incoming().plateKey == plateKey
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && existsAfter(/databases/$(database)/documents/customers/$(incoming().customerId));
+      allow update: if isSignedIn()
+        && isValidPlateKey(plateKey)
+        && isValidMotorcycle(incoming())
+        && incoming().plateKey == existing().plateKey
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['registrationNumber', 'customerId', 'customerName', 'brand', 'model', 'engineCc', 'colour', 'chassisNumber', 'conditionNotes', 'checkInAt', 'frontPhotoRef', 'rearPhotoRef', 'sidePhotoRef', 'status', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isAdmin() && isValidPlateKey(plateKey);
+    }
+
+    // --- Motorcycle Inspection Photos ---
+    match /motorcycle_photos/{photoDocId} {
+      allow get: if isAdmin() && isValidId(photoDocId);
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(photoDocId)
+        && isValidMotorcyclePhoto(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn()
+        && isValidId(photoDocId)
+        && isValidMotorcyclePhoto(incoming())
+        && incoming().plateKey == existing().plateKey
+        && incoming().slot == existing().slot
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['dataUrl', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isAdmin() && isValidId(photoDocId);
+    }
+
+    // --- Storage Bays ---
+    match /storage_bays/{bayCode} {
+      allow get: if isAdmin() && isValidId(bayCode);
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(bayCode)
+        && isValidStorageBay(incoming())
+        && incoming().bayCode == bayCode
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn()
+        && isValidId(bayCode)
+        && isValidStorageBay(incoming())
+        && incoming().bayCode == existing().bayCode
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['zone', 'status', 'plateKey', 'registrationNumber', 'customerId', 'customerName', 'checkInDate', 'checkOutDate', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isAdmin() && isValidId(bayCode);
+    }
+
+    // --- Subscriptions ---
+    match /subscriptions/{subId} {
+      allow get: if isAdmin() && isValidId(subId);
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(subId)
+        && isValidSubscription(incoming())
+        && incoming().subId == subId
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && existsAfter(/databases/$(database)/documents/customers/$(incoming().customerId))
+        && existsAfter(/databases/$(database)/documents/motorcycles/$(incoming().plateKey));
+      allow update: if isSignedIn()
+        && isValidId(subId)
+        && isValidSubscription(incoming())
+        && incoming().subId == existing().subId
+        && incoming().customerId == existing().customerId
+        && incoming().plateKey == existing().plateKey
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['customerName', 'registrationNumber', 'bayCode', 'packageType', 'packageLabel', 'durationMonths', 'feeAmount', 'startDate', 'expiryDate', 'renewalDate', 'amountPaid', 'outstandingBalance', 'paymentStatus', 'status', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isAdmin() && isValidId(subId);
+    }
+
+    // --- Payment Ledger (Admin-editable with preserved identity fields) ---
+    match /payments/{paymentId} {
+      allow get: if isAdmin() && isValidId(paymentId);
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(paymentId)
+        && isValidPayment(incoming())
+        && incoming().paymentId == paymentId
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && isAdmin()
+        && existsAfter(/databases/$(database)/documents/subscriptions/$(incoming().subscriptionId));
+      allow update: if isSignedIn()
+        && isValidId(paymentId)
+        && isValidPayment(incoming())
+        && incoming().paymentId == existing().paymentId
+        && incoming().subscriptionId == existing().subscriptionId
+        && incoming().customerId == existing().customerId
+        && incoming().plateKey == existing().plateKey
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['referenceNo', 'amountPaid', 'outstandingAfter', 'paymentDate', 'paymentMethod', 'hasReceipt', 'receiptFileName', 'notes'])
+        && isAdmin();
+      allow delete: if isAdmin() && isValidId(paymentId);
+    }
+
+    // --- Payment Receipts ---
+    match /payment_receipts/{paymentId} {
+      allow get: if isAdmin() && isValidId(paymentId);
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(paymentId)
+        && isValidPaymentReceipt(incoming())
+        && incoming().paymentId == paymentId
+        && incoming().uploadedAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn()
+        && isValidId(paymentId)
+        && isValidPaymentReceipt(incoming())
+        && incoming().paymentId == existing().paymentId
+        && incoming().uploadedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['fileName', 'mimeType', 'dataUrl', 'uploadedAt'])
+        && isAdmin();
+      allow delete: if isAdmin() && isValidId(paymentId);
+    }
+
+    // --- Facility Settings ---
+    match /settings/{settingId} {
+      allow get: if isAdmin() && isValidId(settingId);
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(settingId)
+        && isValidFacilitySettings(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn()
+        && isValidId(settingId)
+        && isValidFacilitySettings(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['facilityName', 'location', 'contactPhone', 'contactEmail', 'currency', 'reminderDays', 'urgentReminderDays', 'defaultBaysCount', 'updatedAt'])
+        && isAdmin();
+      allow delete: if false;
+    }
+  }
+}

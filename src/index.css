@@ -1,0 +1,73 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Barlow Condensed", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #111315;
+    color: #F3F4F6;
+    color-scheme: dark;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [role="button"]:disabled {
+    cursor: not-allowed;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle garage asphalt pattern for main canvas depth */
+.garage-canvas {
+  background-color: #111315;
+  background-image:
+    radial-gradient(circle at 12% 0%, rgba(224, 122, 43, 0.06), transparent 42%),
+    radial-gradient(circle at 88% 100%, rgba(255, 255, 255, 0.025), transparent 40%);
+}
+
+/* License plate styling for registration numbers */
+.plate-tag {
+  font-family: var(--font-mono);
+  letter-spacing: 0.06em;
+  background-color: #0B0D0F;
+  border: 1px solid #353C45;
+  color: #F3F4F6;
+}
+
+/* Brushed dark scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2E343D;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #4B5563;
+}

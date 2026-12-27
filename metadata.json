@@ -1,0 +1,6 @@
+{
+  "name": "MotoVault Storage Manager",
+  "description": "Motorcycle storage management dashboard for customer registrations, bay allocations, subscription packages, payment tracking, renewal alerts, and Excel/PDF reporting in Malaysian Ringgit (RM).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

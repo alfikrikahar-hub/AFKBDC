@@ -1,0 +1,213 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized facility administrator allowed to manage all storage records.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 120 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["super_admin", "admin", "staff"] },
+        "addedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "name", "role", "addedBy", "createdAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Registered motorcycle storage customer profile.",
+      "type": "object",
+      "properties": {
+        "customerId": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "icPassport": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "contactNumber": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "email": { "type": "string", "maxLength": 120 },
+        "emergencyContact": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "homeAddress": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["customerId", "fullName", "icPassport", "contactNumber", "email", "emergencyContact", "homeAddress", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Motorcycle": {
+      "title": "Motorcycle",
+      "description": "Registered motorcycle keyed by normalized registration plate to prevent duplicates.",
+      "type": "object",
+      "properties": {
+        "plateKey": { "type": "string", "minLength": 2, "maxLength": 30, "pattern": "^[A-Z0-9]+$" },
+        "registrationNumber": { "type": "string", "minLength": 2, "maxLength": 30 },
+        "customerId": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "brand": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "model": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "engineCc": { "type": "number" },
+        "colour": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "chassisNumber": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "conditionNotes": { "type": "string", "maxLength": 500 },
+        "checkInAt": { "type": "string", "maxLength": 40 },
+        "frontPhotoRef": { "type": "string", "maxLength": 300 },
+        "rearPhotoRef": { "type": "string", "maxLength": 300 },
+        "sidePhotoRef": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["stored", "checked_out"] },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["plateKey", "registrationNumber", "customerId", "customerName", "brand", "model", "engineCc", "colour", "chassisNumber", "conditionNotes", "checkInAt", "frontPhotoRef", "rearPhotoRef", "sidePhotoRef", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "MotorcyclePhoto": {
+      "title": "MotorcyclePhoto",
+      "description": "Compressed inspection photograph for a motorcycle (front, rear, or side).",
+      "type": "object",
+      "properties": {
+        "plateKey": { "type": "string", "minLength": 2, "maxLength": 30, "pattern": "^[A-Z0-9]+$" },
+        "slot": { "type": "string", "enum": ["front", "rear", "side"] },
+        "dataUrl": { "type": "string", "minLength": 10, "maxLength": 300000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["plateKey", "slot", "dataUrl", "updatedAt"]
+    },
+    "StorageBay": {
+      "title": "StorageBay",
+      "description": "Physical motorcycle storage bay / parking slot and occupancy allocation.",
+      "type": "object",
+      "properties": {
+        "bayCode": { "type": "string", "minLength": 2, "maxLength": 20, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "zone": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "status": { "type": "string", "enum": ["available", "occupied", "maintenance"] },
+        "plateKey": { "type": "string", "maxLength": 30 },
+        "registrationNumber": { "type": "string", "maxLength": 30 },
+        "customerId": { "type": "string", "maxLength": 32 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "checkInDate": { "type": "string", "maxLength": 20 },
+        "checkOutDate": { "type": "string", "maxLength": 20 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["bayCode", "zone", "status", "plateKey", "registrationNumber", "customerId", "customerName", "checkInDate", "checkOutDate", "updatedAt"]
+    },
+    "Subscription": {
+      "title": "Subscription",
+      "description": "Storage package subscription with auto-calculated dates and payment balance.",
+      "type": "object",
+      "properties": {
+        "subId": { "type": "string", "minLength": 3, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerId": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "plateKey": { "type": "string", "minLength": 2, "maxLength": 30, "pattern": "^[A-Z0-9]+$" },
+        "registrationNumber": { "type": "string", "minLength": 2, "maxLength": 30 },
+        "bayCode": { "type": "string", "maxLength": 20 },
+        "packageType": { "type": "string", "enum": ["monthly", "quarterly", "half_yearly", "yearly", "staff_monthly", "staff_quarterly", "staff_half_yearly", "staff_yearly"] },
+        "packageLabel": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "durationMonths": { "type": "number" },
+        "feeAmount": { "type": "number" },
+        "startDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "expiryDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "renewalDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "amountPaid": { "type": "number" },
+        "outstandingBalance": { "type": "number" },
+        "paymentStatus": { "type": "string", "enum": ["paid", "partial", "unpaid"] },
+        "status": { "type": "string", "enum": ["active", "expired", "completed"] },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["subId", "customerId", "customerName", "plateKey", "registrationNumber", "bayCode", "packageType", "packageLabel", "durationMonths", "feeAmount", "startDate", "expiryDate", "renewalDate", "amountPaid", "outstandingBalance", "paymentStatus", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Immutable payment transaction record linked to a subscription.",
+      "type": "object",
+      "properties": {
+        "paymentId": { "type": "string", "minLength": 3, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referenceNo": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "subscriptionId": { "type": "string", "minLength": 3, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerId": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "plateKey": { "type": "string", "minLength": 2, "maxLength": 30, "pattern": "^[A-Z0-9]+$" },
+        "registrationNumber": { "type": "string", "minLength": 2, "maxLength": 30 },
+        "packageLabel": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "totalDue": { "type": "number" },
+        "amountPaid": { "type": "number" },
+        "outstandingAfter": { "type": "number" },
+        "paymentDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "paymentMethod": { "type": "string", "enum": ["Cash", "Bank Transfer", "DuitNow"] },
+        "hasReceipt": { "type": "boolean" },
+        "receiptFileName": { "type": "string", "maxLength": 120 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["paymentId", "referenceNo", "subscriptionId", "customerId", "customerName", "plateKey", "registrationNumber", "packageLabel", "totalDue", "amountPaid", "outstandingAfter", "paymentDate", "paymentMethod", "hasReceipt", "receiptFileName", "notes", "createdBy", "createdAt"]
+    },
+    "PaymentReceipt": {
+      "title": "PaymentReceipt",
+      "description": "Uploaded payment receipt file preview stored separately from ledger rows.",
+      "type": "object",
+      "properties": {
+        "paymentId": { "type": "string", "minLength": 3, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "mimeType": { "type": "string", "minLength": 3, "maxLength": 80 },
+        "dataUrl": { "type": "string", "minLength": 10, "maxLength": 300000 },
+        "uploadedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["paymentId", "fileName", "mimeType", "dataUrl", "uploadedAt"]
+    },
+    "FacilitySettings": {
+      "title": "FacilitySettings",
+      "description": "Global facility configuration and reminder thresholds.",
+      "type": "object",
+      "properties": {
+        "facilityName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "location": { "type": "string", "maxLength": 200 },
+        "contactPhone": { "type": "string", "maxLength": 40 },
+        "contactEmail": { "type": "string", "maxLength": 120 },
+        "currency": { "type": "string", "enum": ["RM"] },
+        "reminderDays": { "type": "number" },
+        "urgentReminderDays": { "type": "number" },
+        "defaultBaysCount": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["facilityName", "location", "contactPhone", "contactEmail", "currency", "reminderDays", "urgentReminderDays", "defaultBaysCount", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin accounts for RBAC gating."
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Customer profiles containing PII restricted strictly to admins."
+    },
+    "/motorcycles/{plateKey}": {
+      "schema": { "$ref": "#/entities/Motorcycle" },
+      "description": "Registered motorcycles keyed by normalized plate to prevent duplicates."
+    },
+    "/motorcycle_photos/{photoDocId}": {
+      "schema": { "$ref": "#/entities/MotorcyclePhoto" },
+      "description": "Front/rear/side compressed motorcycle inspection photos."
+    },
+    "/storage_bays/{bayCode}": {
+      "schema": { "$ref": "#/entities/StorageBay" },
+      "description": "Storage parking bays and occupancy allocations."
+    },
+    "/subscriptions/{subId}": {
+      "schema": { "$ref": "#/entities/Subscription" },
+      "description": "Storage package subscriptions with calculated expiry and payment balance."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/Payment" },
+      "description": "Admin-editable payment transaction history linked to subscriptions."
+    },
+    "/payment_receipts/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentReceipt" },
+      "description": "Payment receipt attachments separated from payment records."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/FacilitySettings" },
+      "description": "Facility settings document (facility)."
+    }
+  }
+}
