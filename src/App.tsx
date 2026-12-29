@@ -256,7 +256,7 @@ function Workspace() {
     return (
       <div className="min-h-screen garage-canvas flex items-center justify-center">
         <div className="text-xs font-mono tracking-wider text-[#9CA3AF]">
-          Loading AFK Brothers Garage &amp; Coffee...
+          Loading AFK Brothers Garage...
         </div>
       </div>
     );

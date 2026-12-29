@@ -44,7 +44,7 @@ import {
 } from './utils';
 
 export const DEFAULT_SETTINGS: FacilitySettings = {
-  facilityName: 'AFK Brothers Garage & Coffee',
+  facilityName: 'AFK Brothers Garage',
   location: 'Kuala Lumpur, Malaysia',
   contactPhone: '+60 3-8888 2140',
   contactEmail: 'admin@afkbrothers.my',
@@ -1185,7 +1185,7 @@ export async function seedSampleFacilityData(uid: string): Promise<void> {
     // 1. Settings
     batch.set(doc(db, 'settings', 'facility'), {
       ...DEFAULT_SETTINGS,
-      facilityName: 'AFK Brothers Garage & Coffee',
+      facilityName: 'AFK Brothers Garage',
       location: 'No. 18, Jalan PJU 3/42, Petaling Jaya, Selangor',
       updatedAt: serverTimestamp(),
     });

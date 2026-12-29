@@ -46,7 +46,7 @@ export function getFreeWashAllowance(durationMonths: number): number {
   return Math.max(0, Math.round(durationMonths)) * FREE_WASHES_PER_MONTH;
 }
 
-export const COMPANY_NAME = 'AFK Brothers Garage & Coffee';
+export const COMPANY_NAME = 'AFK Brothers Garage';
 
 export interface StoragePackageSpec {
   type: PackageType;
@@ -110,7 +110,7 @@ export const STORAGE_PACKAGES: StoragePackageSpec[] = [
     fee: BASE_MONTHLY_RATE * 1 * STAFF_DISCOUNT_MULTIPLIER,
     originalFee: BASE_MONTHLY_RATE * 1,
     monthlyEquivalent: BASE_MONTHLY_RATE * STAFF_DISCOUNT_MULTIPLIER,
-    description: '50% off RM 150/month origin rate exclusively for AFK Brothers Garage & Coffee staff.',
+    description: '50% off RM 150/month origin rate exclusively for AFK Brothers Garage staff.',
     isStaff: true,
   },
   {
@@ -122,7 +122,7 @@ export const STORAGE_PACKAGES: StoragePackageSpec[] = [
     fee: BASE_MONTHLY_RATE * 3 * STAFF_DISCOUNT_MULTIPLIER,
     originalFee: BASE_MONTHLY_RATE * 3,
     monthlyEquivalent: BASE_MONTHLY_RATE * STAFF_DISCOUNT_MULTIPLIER,
-    description: '50% off 3-month origin rate (3 × RM 150) for AFK Brothers Garage & Coffee staff.',
+    description: '50% off 3-month origin rate (3 × RM 150) for AFK Brothers Garage staff.',
     isStaff: true,
   },
   {
@@ -134,7 +134,7 @@ export const STORAGE_PACKAGES: StoragePackageSpec[] = [
     fee: BASE_MONTHLY_RATE * 6 * STAFF_DISCOUNT_MULTIPLIER,
     originalFee: BASE_MONTHLY_RATE * 6,
     monthlyEquivalent: BASE_MONTHLY_RATE * STAFF_DISCOUNT_MULTIPLIER,
-    description: '50% off 6-month origin rate (6 × RM 150) for AFK Brothers Garage & Coffee staff.',
+    description: '50% off 6-month origin rate (6 × RM 150) for AFK Brothers Garage staff.',
     isStaff: true,
   },
   {
@@ -146,7 +146,7 @@ export const STORAGE_PACKAGES: StoragePackageSpec[] = [
     fee: BASE_MONTHLY_RATE * 12 * STAFF_DISCOUNT_MULTIPLIER,
     originalFee: BASE_MONTHLY_RATE * 12,
     monthlyEquivalent: BASE_MONTHLY_RATE * STAFF_DISCOUNT_MULTIPLIER,
-    description: '50% off 12-month origin rate (12 × RM 150) for AFK Brothers Garage & Coffee staff.',
+    description: '50% off 12-month origin rate (12 × RM 150) for AFK Brothers Garage staff.',
     isStaff: true,
   },
 ];

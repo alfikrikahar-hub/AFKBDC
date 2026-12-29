@@ -42,14 +42,14 @@ export function AuthGate({ mode, userEmail, userUid, onSignIn, onSignOut, authEr
       <div className="relative hidden lg:flex lg:col-span-7 bg-[#0B0D0F] overflow-hidden">
         <ImageWithFallback
           src={GENERATED_ASSETS.loginHero}
-          alt="AFK Brothers Garage & Coffee indoor motorcycle storage bays"
+          alt="AFK Brothers Garage indoor motorcycle storage bays"
           className="w-full h-full object-cover opacity-80"
-          fallbackLabel="AFK Brothers Garage & Coffee"
+          fallbackLabel="AFK Brothers Garage"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#111315] via-[#111315]/45 to-[#111315]/20" />
         <div className="relative z-10 mt-auto p-12 max-w-2xl">
           <p className="font-mono text-xs tracking-widest text-[#E07A2B] mb-3">
-            AFK Brothers Garage &amp; Coffee
+            AFK Brothers Garage
           </p>
           <h2 className="font-display text-5xl font-bold tracking-tight leading-[1.02] text-[#F3F4F6] mb-5 [text-wrap:balance]">
             Built for Riders. Managed Like a Pit Garage.
@@ -75,7 +75,7 @@ export function AuthGate({ mode, userEmail, userUid, onSignIn, onSignOut, authEr
       <div className="lg:col-span-5 flex flex-col justify-between p-8 sm:p-12 lg:p-16 bg-[#181B1F] border-l border-[#2A3038]">
         <div className="flex items-center justify-between gap-3">
           <span className="font-display text-2xl font-bold tracking-wide text-[#F3F4F6] truncate">
-            AFK Brothers <span className="text-[#E07A2B]">Garage &amp; Coffee</span>
+            AFK Brothers <span className="text-[#E07A2B]">Garage</span>
           </span>
           <span className="text-xs text-[#9CA3AF] font-mono shrink-0">RM</span>
         </div>
@@ -168,7 +168,7 @@ export function AuthGate({ mode, userEmail, userUid, onSignIn, onSignOut, authEr
         </div>
 
         <p className="text-xs text-[#6B7280]">
-          AFK Brothers Garage &amp; Coffee · Motorcycle Storage Console
+          AFK Brothers Garage · Motorcycle Storage Console
         </p>
       </div>
     </div>
